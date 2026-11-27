@@ -631,7 +631,8 @@ a {
   color: var(--ink-primary);
 }
 
-.filter-tab--active {
+.filter-tab.filter-tab--active,
+.filter-tab.filter-tab--active:hover {
   background: var(--ink-primary);
   border-color: var(--ink-primary);
   color: #ffffff;
