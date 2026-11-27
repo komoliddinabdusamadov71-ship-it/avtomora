@@ -166,6 +166,16 @@ export default function AboutPage({ onSentToast }) {
                   <span style={{ fontSize: '0.84rem' }}>
                     {name}, mutaxassisimiz tez orada {phone} raqamiga bog‘lanadi.
                   </span>
+                  <a
+                    href={`${SITE_CONFIG.telegramUrl}?text=${encodeURIComponent(`Assalomu alaykum! Ism: ${name}\nTel: ${phone}\nXabar: ${msg || 'Maslahat so‘rayman'}`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tg-direct-btn"
+                    style={{ marginTop: 8, width: 'fit-content' }}
+                  >
+                    <TelegramIcon size={14} />
+                    <span>@{SITE_CONFIG.telegramUsername} ga yuborish</span>
+                  </a>
                 </div>
               ) : (
                 <form className="booking-form" onSubmit={handleSubmit}>

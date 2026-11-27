@@ -76,6 +76,16 @@ export default function ContactModal({ contextNote, onClose, onSent }) {
             <span style={{ fontSize: '0.84rem' }}>
               Rahmat, {name}! Mutaxassisimiz {phone} raqami orqali tez orada siz bilan bog‘lanadi.
             </span>
+            <a
+              href={`${SITE_CONFIG.telegramUrl}?text=${telegramMessage}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="tg-direct-btn"
+              style={{ marginTop: 8, width: 'fit-content' }}
+            >
+              <TelegramIcon size={14} />
+              <span>Telegram’da @{SITE_CONFIG.telegramUsername} ga yuborish</span>
+            </a>
           </div>
         ) : (
           <form className="booking-form" onSubmit={handleSubmit}>

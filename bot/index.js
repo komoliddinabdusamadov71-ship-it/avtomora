@@ -189,9 +189,9 @@ function mainKeyboard(userIsOwner = false) {
     [{ text: `🚘 Katalog (${CARS.length})` }, { text: '🔍 Qidiruv' }],
     [{ text: '⚖️ Taqqoslash' }, { text: '💳 Lizing Kalkulyatori' }],
     [{ text: '⚡ 0% EV Aksiya' }, { text: '🔄 Trade-in Baholash' }],
-    [{ text: '🌐 Wikipedia' }, { text: '❤️ Saralanganlar' }],
+    [{ text: '🎲 Tasodifiy Model' }, { text: '🌐 Wikipedia' }],
+    [{ text: '❤️ Saralanganlar' }, { text: '💱 Valyuta (USD/UZS)' }],
     [{ text: '📍 Filiallar & Aloqa' }, { text: '❓ Savol-javob' }],
-    [{ text: '💱 Valyuta (USD/UZS)' }],
   ];
   if (userIsOwner) {
     rows.push([{ text: '👑 Owner Panel (@komoliddin_2013)' }]);
@@ -275,8 +275,17 @@ async function sendCarDetails(chatId, carId, user) {
 }
 
 // ==================== PAGINATED CAR LIST ====================
-function filterCarsByKey(filterKey) {
+function filterCarsByKey(filterKey, user = null) {
   if (filterKey === 'all') return CARS;
+  if (filterKey === 'favs' && user) {
+    return CARS.filter((c) => user.favorites?.includes(c.id));
+  }
+  if (filterKey.startsWith('search_')) {
+    const q = filterKey.slice(7).toLowerCase();
+    return CARS.filter((c) =>
+      `${c.brand} ${c.model} ${c.category} ${c.specs.rangeOrEngine}`.toLowerCase().includes(q)
+    );
+  }
   if (filterKey.startsWith('cat_')) {
     const cat = filterKey.slice(4);
     return CARS.filter((c) => c.category === cat || c.tags?.includes(cat));
@@ -665,7 +674,8 @@ async function handleMessage(msg) {
       if (found.length === 0) {
         return sendText(chatId, `😔 "<b>${escapeHtml(text)}</b>" bo‘yicha avtomobil topilmadi. Masalan: <i>Porsche, BYD, Ferrari, Zeekr, Tesla</i> deb yozib ko‘ring.`);
       }
-      return showCarList(chatId, found, `Qidiruv natijalari: "${text}"`, 'all', 0);
+      const key = `search_${q.slice(0, 40)}`;
+      return showCarList(chatId, found, `Qidiruv natijalari: "${text}"`, key, 0);
     }
   }
 
@@ -716,13 +726,21 @@ async function handleMessage(msg) {
     const query = text.replace(/^\/search\s*/i, '').trim();
     if (query && text.startsWith('/search')) {
       const found = CARS.filter((c) =>
-        `${c.brand} ${c.model} ${c.category}`.toLowerCase().includes(query.toLowerCase())
+        `${c.brand} ${c.model} ${c.category} ${c.specs.rangeOrEngine}`.toLowerCase().includes(query.toLowerCase())
       );
-      return showCarList(chatId, found, `Qidiruv: "${query}"`, 'all', 0);
+      if (found.length === 0) {
+        return sendText(chatId, `😔 "<b>${escapeHtml(query)}</b>" bo‘yicha avtomobil topilmadi.`);
+      }
+      return showCarList(chatId, found, `Qidiruv: "${query}"`, `search_${query.toLowerCase().slice(0, 40)}`, 0);
     }
     db.states[uid] = { step: 'await_search' };
     saveDb();
     return sendText(chatId, '🔍 Qidirayotgan marka yoki model nomini yozing (masalan: <i>Porsche 911, BYD, Ferrari, Zeekr, Range Rover</i>):');
+  }
+
+  if (text === '/random' || text === '🎲 Tasodifiy Model') {
+    const pick = CARS[Math.floor(Math.random() * CARS.length)];
+    return sendCarDetails(chatId, pick.id, user);
   }
 
   if (text === '/compare' || text === '⚖️ Taqqoslash') {
@@ -778,7 +796,7 @@ async function handleMessage(msg) {
     if (favCars.length === 0) {
       return sendText(chatId, '❤️ Hozircha saralangan avtomobillar yo‘q. Katalogdan yoqqan modelingizga ❤️ bosing!');
     }
-    return showCarList(chatId, favCars, '❤️ Sizning Saralangan Modellaringiz', 'all', 0);
+    return showCarList(chatId, favCars, '❤️ Sizning Saralangan Modellaringiz', 'favs', 0);
   }
 
   if (text === '/contact' || text === '📍 Filiallar & Aloqa') {
@@ -832,6 +850,7 @@ async function handleMessage(msg) {
         '/ev — 0% EV aksiyasi',
         '/wiki <model> — Wikipedia ma’lumoti',
         '/favs — Saralanganlar',
+        '/random — Tasodifiy mashina',
         '/contact — Filiallar va telefon',
         owner ? '/admin — Owner Admin Panel' : '',
       ]
@@ -844,10 +863,10 @@ async function handleMessage(msg) {
   if (text.length >= 2) {
     const q = text.toLowerCase();
     const found = CARS.filter((c) =>
-      `${c.brand} ${c.model} ${c.category}`.toLowerCase().includes(q)
+      `${c.brand} ${c.model} ${c.category} ${c.specs.rangeOrEngine}`.toLowerCase().includes(q)
     );
     if (found.length > 0) {
-      return showCarList(chatId, found, `🔍 "${text}" bo‘yicha topildi`, 'all', 0);
+      return showCarList(chatId, found, `🔍 "${text}" bo‘yicha topildi`, `search_${q.slice(0, 40)}`, 0);
     }
   }
 
@@ -893,9 +912,15 @@ async function handleCallback(cq) {
     }
 
     if (data.startsWith('list:')) {
-      const [, filterKey, pageStr] = data.split(':');
-      const list = filterCarsByKey(filterKey);
-      const label = filterKey.replace(/^(cat_|brand_)/, '');
+      const lastColon = data.lastIndexOf(':');
+      const filterKey = data.slice(5, lastColon);
+      const pageStr = data.slice(lastColon + 1);
+      const list = filterCarsByKey(filterKey, user);
+      const label = filterKey === 'favs'
+        ? 'Saralanganlar'
+        : filterKey.startsWith('search_')
+        ? `Qidiruv: ${filterKey.slice(7)}`
+        : filterKey.replace(/^(cat_|brand_)/, '');
       await tgCall('answerCallbackQuery', { callback_query_id: cq.id });
       return showCarList(chatId, list, `Katalog: ${label === 'all' ? 'Barchasi' : label}`, filterKey, Number(pageStr || 0), msgId);
     }
@@ -1139,6 +1164,7 @@ async function start() {
       { command: 'ev', description: '0% EV aksiyasi modellari' },
       { command: 'wiki', description: 'Wikipedia ma’lumot izlash' },
       { command: 'favs', description: 'Saralangan avtomobillar' },
+      { command: 'random', description: 'Tasodifiy avtomobil tavsiyasi' },
       { command: 'contact', description: 'Filiallar va @komoliddin_2013' },
       { command: 'admin', description: 'Owner Admin Panel' },
     ],

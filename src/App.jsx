@@ -566,6 +566,7 @@ export default function App() {
       {/* ==================== MODALS & TOAST ==================== */}
       {selectedCar && (
         <CarModal
+          key={selectedCar.id}
           car={selectedCar}
           currency={currency}
           initialMode={purposeFilter}

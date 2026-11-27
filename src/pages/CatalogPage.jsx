@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { CATEGORIES, PURPOSES, BUDGET_RANGES } from '../data/cars';
 import { SearchIcon } from '../components/Icons';
 import CarCard from '../components/CarCard';
@@ -30,12 +30,10 @@ export default function CatalogPage({
   const [searchQuery, setSearchQuery] = useState('');
   const [fuelFilter, setFuelFilter] = useState('Barchasi');
   const [sortBy, setSortBy] = useState('popular');
-  const [page, setPage] = useState(1);
+  const filterKey = `${brandFilter}|${categoryFilter}|${purposeFilter}|${budgetFilter}|${fuelFilter}|${searchQuery}|${onlyFavorites}|${sortBy}`;
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
   const [showAll, setShowAll] = useState(false);
-
-  useEffect(() => {
-    setPage(1);
-  }, [brandFilter, categoryFilter, purposeFilter, budgetFilter, fuelFilter, searchQuery, onlyFavorites, sortBy]);
+  const page = pageState.key === filterKey ? pageState.page : 1;
 
   const filteredCars = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -267,7 +265,7 @@ export default function CatalogPage({
                         key={p}
                         type="button"
                         onClick={() => {
-                          setPage(p);
+                          setPageState({ key: filterKey, page: p });
                           window.scrollTo({ top: 0, behavior: 'smooth' });
                         }}
                         className={`page-num-btn ${page === p ? 'page-num-btn--active' : ''}`}

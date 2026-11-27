@@ -33,26 +33,22 @@ export default function CarModal({
   const [branch, setBranch] = useState(SITE_CONFIG.branches[0].name);
   const [date, setDate] = useState('');
   const [submitted, setSubmitted] = useState(false);
-  const [wikiData, setWikiData] = useState(null);
-  const [wikiLoading, setWikiLoading] = useState(false);
+  const [wikiState, setWikiState] = useState({ title: null, data: null });
 
   useEffect(() => {
     if (!car) return;
     let cancelled = false;
-    setSelectedColor(0);
-    setSubmitted(false);
-    setWikiLoading(true);
-    setWikiData(null);
 
     fetchWikipediaSummary(car.wikiTitle)
       .then((res) => {
         if (!cancelled) {
-          setWikiData(res);
-          setWikiLoading(false);
+          setWikiState({ title: car.wikiTitle, data: res });
         }
       })
       .catch(() => {
-        if (!cancelled) setWikiLoading(false);
+        if (!cancelled) {
+          setWikiState({ title: car.wikiTitle, data: null });
+        }
       });
 
     return () => {
@@ -61,6 +57,9 @@ export default function CarModal({
   }, [car]);
 
   if (!car) return null;
+
+  const wikiData = wikiState.title === car.wikiTitle ? wikiState.data : null;
+  const wikiLoading = wikiState.title !== car.wikiTitle;
 
   const leaseEstimate = calculateLease({
     price: car.price,
@@ -312,6 +311,16 @@ export default function CarModal({
                   {name}, menejerimiz tez orada {phone} raqamiga qo‘ng‘iroq qilib,{' '}
                   <strong>{car.brand} {car.model}</strong> ({activeColor.name}) bo‘yicha {branch} filialida uchrashuvni tasdiqlaydi.
                 </span>
+                <a
+                  href={`${SITE_CONFIG.telegramUrl}?text=${encodeURIComponent(`Assalomu alaykum! Arizam:\nIsm: ${name}\nTel: ${phone}\nModel: ${car.brand} ${car.model} (${activeColor.name})\nRejim: ${payMode}\nFilial: ${branch}${date ? `\nSana: ${date}` : ''}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="tg-direct-btn"
+                  style={{ marginTop: 8, width: 'fit-content' }}
+                >
+                  <TelegramIcon size={14} />
+                  <span>@{SITE_CONFIG.telegramUsername} ga tezkor yuborish</span>
+                </a>
               </div>
             ) : (
               <form className="booking-form" onSubmit={handleSubmit}>
